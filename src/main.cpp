@@ -21,7 +21,8 @@ static TinyGPSPlus gps;
 static FlightComputer computer;
 static Preferences prefs;
 static int gliderIndex = -1, qnh = 1013;
-static uint32_t pressureMs = 0, gpsBytes = 0;
+static uint32_t pressureMs = 0, gpsBytes = 0, linkBytes = 0, linkGood = 0;
+static float macCready = 1;
 
 // ---- Pressure ----
 
@@ -211,10 +212,13 @@ static void readLink(uint32_t now, const Glider* list, int count) {
   static int savedQnh = qnh;
   static uint32_t qnhMs = 0;
   while (Serial1.available()) {
+    linkBytes++;
     char* line = reader.put(Serial1.read());
     LinkSettings s;
     if (!line || !linkReadSettings(line, s)) continue;
-    computer.setMacCready(s.macCready);
+    linkGood++;
+    macCready = s.macCready;
+    computer.setMacCready(macCready);
     if (s.qnh != qnh) {
       qnh = s.qnh;
       qnhMs = now;
@@ -246,6 +250,20 @@ static void writeLink(uint32_t now, const Glider* list, int count) {
   }
 }
 
+// The display's line rests high. Checked without disturbing the port, by swapping its pull-up.
+static const char* linkLineState() {
+  gpio_num_t pin = (gpio_num_t)LINK_RX_PIN;
+  int high = 0;
+  gpio_set_pull_mode(pin, GPIO_PULLDOWN_ONLY);
+  delayMicroseconds(50);
+  for (int i = 0; i < 20; i++) {
+    high += gpio_get_level(pin);
+    delayMicroseconds(20);
+  }
+  gpio_set_pull_mode(pin, GPIO_PULLUP_ONLY);
+  return high ? "connected" : "not connected, or held low";
+}
+
 static void report(uint32_t now) {
   static uint32_t lastMs = 0;
   if (now - lastMs < REPORT_MS) return;
@@ -255,6 +273,8 @@ static void report(uint32_t now) {
                 d.gpsFix ? "ok" : gpsBytes ? "no fix" : "silent", (unsigned)gpsBytes, (unsigned)gps.passedChecksum(),
                 (unsigned)gps.failedChecksum(), (unsigned)gps.satellites.value(), gps.speed.kmph(),
                 computer.isFlying() ? "flying" : "on the ground", d.circling ? ", circling" : "");
+  Serial.printf("from the display: %u bytes, %u good messages, line %s; MC %.2f m/s, QNH %d, speed to fly %.0f km/h\n",
+                (unsigned)linkBytes, (unsigned)linkGood, linkLineState(), macCready, qnh, d.speedToFly);
 }
 
 void setup() {
