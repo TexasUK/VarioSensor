@@ -23,13 +23,14 @@ unsigned `.igc` file; the log starts once the ground speed has passed 40 km/h fo
 
 ## What the numbers are
 
-- **Vario:** rate of climb from cockpit pressure. It has **no total energy
+- **Vario:** rate of climb from cockpit pressure, through a Kalman filter. It has **no total energy
   compensation**: pulling up shows as lift.
 - **Wind:** measured from each full circle flown, and trusted for 30 minutes.
 - **IAS, TAS:** worked out from GPS speed and that wind, not measured. Shown as `--`
   until a wind is known. **Never fly by them.**
-- **Speed to fly:** from the polar, MacCready, and the rise or sink of the air. Until a
-  wind is known it is the still air speed.
+- **Speed to fly:** from the polar, MacCready, and the rise or sink of the air, allowing
+  for the height and for speed gained or given up. Until a wind is known it is the still
+  air speed. It takes no account of water ballast or bugs.
 
 ## Code
 

@@ -26,6 +26,16 @@ class WindFinder {
   bool add(float vx, float vy, float turn, float dt, float& windX, float& windY, float& airspeed);
 };
 
+// A Kalman filter for height and rate of climb, from noisy heights alone.
+class ClimbFilter {
+  float hh = 0, hv = 0, vv = 0;                              // how unsure it is of both, and together
+
+ public:
+  float height = NAN, climb = 0;                             // m, m/s
+  void start(float h);
+  void add(float h, float dt);
+};
+
 class FlightComputer {
  public:
   void setPolar(const Polar& p) { polar = p; }
@@ -36,14 +46,15 @@ class FlightComputer {
   void onGpsLost();
   FlightData data() const;
   bool isFlying() const { return flying; }
-  float pressureAltitude() const { return height; }          // m, on 1013.25 hPa
+  float pressureAltitude() const { return baro.height; }          // m, on 1013.25 hPa
 
  private:
   Polar polar;
   float macCready = 1, qnhPa = 101325;
   // Pressure
   bool started = false;
-  float pressure = NAN, height = NAN, climb = 0;             // Pa, m, m/s
+  float pressure = NAN;                                      // Pa
+  ClimbFilter baro;
   Averager average;
   // GPS
   bool haveFix = false;
@@ -57,8 +68,10 @@ class FlightComputer {
   bool haveWind = false;
   float windX = 0, windY = 0, windAge = 0;                   // m/s, blowing towards; s
   float tas = NAN, ias = NAN, airUp = 0;                     // km/h, km/h, m/s
+  float speedHeight = NAN;                                   // m, the height the airspeed is worth
 
   void updateFlying(float dt);
   void updateTurn(float newTrack, float dt);
   void updateAirspeed(float dt);
+  float thinAir() const;
 };
