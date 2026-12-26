@@ -13,6 +13,7 @@ the board's old firmware with its saved settings. Never commit it.
 - The vario comes from pressure alone, through a Kalman filter. GPS gives circling, wind and an
   estimated airspeed, and corrects only the speed to fly for speed gained or given up. Correcting
   the needle as well made it noisy, and removed only about half of the false climb.
-- The filter was tuned with assumed sensor noise. Tune it again once the BMP581 works.
+- The filter was tuned with assumed sensor noise. The BMP581 now works, so measure its
+  real noise and tune it again.
 - It replaces https://github.com/TexasUK/ESP32S3_Vario_SensorBoard. The wiring is the same, but
   do not copy its calculations: flight detection was inverted and the turn rate was always zero.
