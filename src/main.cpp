@@ -279,7 +279,7 @@ static void report(uint32_t now) {
 
 void setup() {
   Serial.begin(115200);
-  Serial.setTxTimeoutMs(0);                      // never wait for a PC that is not there
+  Serial.setTxTimeoutMs(1);                      // not 0: that waits for ever if a PC is there but not reading
   Serial1.setTxBufferSize(512);
   Serial1.begin(LINK_BAUD, SERIAL_8N1, LINK_RX_PIN, LINK_TX_PIN);
   Serial2.setRxBufferSize(1024);
